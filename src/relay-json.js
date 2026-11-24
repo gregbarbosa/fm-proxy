@@ -103,7 +103,7 @@ function relayNonStreamingChat({ res, proxyRes, gate, ctx, reqStart }) {
     let status = proxyRes.statusCode;
 
     if (isErrorPayload(obj)) {
-      const cls = classifyError(obj.error.message, status);
+      const cls = classifyError(obj.error.message, status, obj.error);
       if (cls.type === "generation_aborted") {
         diag(`${cls.label} (non-stream)`, `— ${raw.slice(0, 200)}`);
         obj = contentFilterCompletion(ctx);

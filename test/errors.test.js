@@ -448,6 +448,54 @@ test("classifyError: SensitiveContentAnalysisML error 15 is terminal", () => {
   assert.strictEqual(c.retry, false);
 });
 
+// The message is the binary's own string (fm 2.2.12.2). The wire shape of a real quota
+// error has not been observed, so the code "insufficient_quota" is matched too.
+const QUOTA_MESSAGE = "The Private Cloud Compute usage quota has been reached.";
+
+test("classifyError: an exhausted PCC quota is terminal insufficient_quota on any status", () => {
+  for (const status of [429, 500, 503, undefined]) {
+    const c = classifyError(QUOTA_MESSAGE, status);
+    assert.strictEqual(c.type, "insufficient_quota");
+    assert.strictEqual(c.code, "insufficient_quota");
+    assert.strictEqual(c.retry, false);
+  }
+  for (const upstream of [{ code: "insufficient_quota" }, { type: "insufficient_quota" }]) {
+    const c = classifyError("Some other wording.", 429, upstream);
+    assert.strictEqual(c.type, "insufficient_quota");
+    assert.strictEqual(c.retry, false);
+  }
+  assert.strictEqual(classifyError("rate limit exceeded", 429, { code: "429" }).type, "rate_limit_exceeded");
+});
+
+for (const stream of [false, true]) {
+  for (const shape of ["http", ...(stream ? ["frame"] : [])]) {
+    test(`a PCC quota error (stream: ${stream}, ${shape}) is one upstream hit and a 429`, async () => {
+      let hits = 0;
+      const body = { error: { type: "server_error", code: "503", message: QUOTA_MESSAGE } };
+      const stack = await startStack({
+        env: { FM_MAX_RETRIES: "2", FM_RETRY_BASE_MS: "1" },
+        handler: (req, parsed, res) => {
+          hits++;
+          if (shape === "frame") {
+            res.writeHead(200, { "content-type": "text/event-stream" });
+            return res.end(`data: ${JSON.stringify(body)}\n\ndata: [DONE]\n\n`);
+          }
+          res.writeHead(503, { "content-type": "application/json" });
+          res.end(JSON.stringify(body));
+        },
+      });
+      try {
+        const res = await postChat(stack, JSON.stringify({ model: "pcc", stream, messages: [{ role: "user", content: "hi" }] }));
+        assert.strictEqual(hits, 1, `retried ${hits} times`);
+        assert.strictEqual(res.status, 429, res.body);
+        const err = JSON.parse(res.body).error;
+        assert.strictEqual(err.code, "insufficient_quota");
+        assert.strictEqual(err.message, QUOTA_MESSAGE);
+      } finally { await stack.stop(); }
+    });
+  }
+}
+
 // ── Upstream drops the connection ───────────────────────────────────────────
 // A socket reset emits no `end`. The relays waited for it, so the client hung.
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`no reply in ${ms}ms`)), ms))]);

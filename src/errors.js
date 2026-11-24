@@ -10,7 +10,8 @@
 const OVERFLOW_MESSAGE = "The session's transcript exceeded the model's context size " +
   "— context length exceeded. Reduce the prompt or compact the conversation.";
 
-function classifyError(msg, status) {
+// `upstream` is the error object, when the caller has one.
+function classifyError(msg, status, upstream) {
   const m = String(msg || "").toLowerCase();
   // Becomes finish_reason "content_filter" in the relays, not an error.
   if (m.includes("guardrail"))
@@ -36,6 +37,12 @@ function classifyError(msg, status) {
   if (m.includes("sensitivecontentanalysisml error 15"))
     return { type: "server_error", code: "model_service_unavailable", retry: false,
              label: "MODEL SERVICE UNAVAILABLE (error 15)" };
+  // The account's Private Cloud Compute quota is spent. The message is fm 2.2.12.2's own;
+  // the wire shape has not been observed, so match the OpenAI code as well. A retry in
+  // the 15 s ladder cannot help. OpenAI types this error the same way.
+  if (m.includes("cloud compute usage quota") || m.includes("insufficient_quota") ||
+      (upstream && (upstream.code === "insufficient_quota" || upstream.type === "insufficient_quota")))
+    return { type: "insufficient_quota", code: "insufficient_quota", retry: false, label: "QUOTA EXHAUSTED" };
   // With --model-provider, fm serve wraps the provider's own error in a 500:
   // "HTTP error with status code 400: ...". A 4xx other than 429 re-fails on a retry.
   const provider = m.match(/http error with status code (\d{3})/);
@@ -64,7 +71,7 @@ function isErrorPayload(obj) {
 function errorStatus(cls, upstreamStatus) {
   if (cls.type === "invalid_request_error")
     return upstreamStatus >= 400 && upstreamStatus !== 500 ? upstreamStatus : 400;
-  if (cls.type === "rate_limit_exceeded") return 429;
+  if (cls.type === "rate_limit_exceeded" || cls.type === "insufficient_quota") return 429;
   return upstreamStatus >= 500 ? upstreamStatus : 500;
 }
 

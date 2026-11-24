@@ -83,7 +83,7 @@ function relayStreamingChat({ res, proxyRes, gate, ctx, reqStart }) {
           obj = JSON.parse(payload);
           if (isErrorPayload(obj)) {
             isErr = true;
-            errCls = classifyError(obj.error.message, proxyRes.statusCode);
+            errCls = classifyError(obj.error.message, proxyRes.statusCode, obj.error);
           } else if (obj.usage && (!obj.choices || obj.choices.length === 0)) {
             // The usage-only chunk. The end handler emits the client's version of it.
             realUsage = obj.usage;
@@ -127,7 +127,7 @@ function relayStreamingChat({ res, proxyRes, gate, ctx, reqStart }) {
           obj = JSON.parse(t);
           if (isErrorPayload(obj)) {
             isErr = true;
-            errCls = classifyError(obj.error.message, proxyRes.statusCode);
+            errCls = classifyError(obj.error.message, proxyRes.statusCode, obj.error);
           }
         } catch { /* not JSON */ }
       }
