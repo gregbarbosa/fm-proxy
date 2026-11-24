@@ -6,15 +6,15 @@ version for a user.
 
 ## Current behaviour
 
-Audited 2026-10-27 against a live `fm serve` on `system`, build `26B123` (27.2 RC),
-`fm` 2.1.14. This table is the single statement of what `fm serve` does; do not
+Audited 2026-11-24 against a live `fm serve` on `system`, build `26C5047e` (27.3 Beta 2),
+`fm` 2.2.12.2. A measurement that names another build was not repeated on this one. This table is the single statement of what `fm serve` does; do not
 re-derive it from the release history in `docs/audit.md`.
 
 | Behaviour | What `fm serve` does |
 |---|---|
 | Tool calling | Works natively. `tool_calls` is populated and `finish_reason` is `tool_calls`, on both paths. See "Tool calling". |
 | Tool-call content | Clean under `auto`: 0 of 30 replies carried template markers or bare `{"tool_call": ...}` JSON. |
-| `tool_choice: "none"` | Ignored. The reply still holds a call, as text with `<ctrl46>` markers (8 of 8). With no `tools` it answers in prose, tool history and all. The proxy removes the tools. |
+| `tool_choice: "none"` | Ignored. The reply still holds a call, as text with `<ctrl46>` markers (6 of 8). With no `tools` it answers in prose, tool history and all. The proxy removes the tools. |
 | Forced `tool_choice` | Works natively on both paths, but routes worse than the proxy's translation among many tools. See "Tool calling". |
 | Tool parameter `description` | Read by the model. A "YYYY-MM-DD" hint gave an ISO date 6 of 6 times; without it, 0 of 6. |
 | Tool with no `function.description` | `400` for the whole request |
@@ -23,12 +23,12 @@ re-derive it from the release history in `docs/audit.md`.
 | `parallel_tool_calls` | Accepted, then ignored |
 | `max_tokens` | Ignored. Only `max_completion_tokens` caps the reply, so the proxy maps one to the other. |
 | Prompt framing | `hello world` is 57 `prompt_tokens` |
-| Context window | 4096 tokens. A 4056-token prompt passes, about 4106 overflows (26B123). |
+| Context window | 4096 tokens. A 4079-token prompt passed 4 of 4 and 4087 passed 1 of 4. From 4097 tokens up, every prompt overflowed. A 4095-token prompt passed 4 of 4, although 4089 to 4094 failed, so the top 16 tokens are not reliable. |
 | `$defs` entry with `title` and `required` | `200` in one to three seconds. Objects nested in the entry need no keys. |
 | `$defs` entry with no `title` | `400` naming `undefinedReferences` |
-| `$defs`, **cyclic** | A prompt that makes it recurse generates for about 2 minutes (114 s measured), then fails with `500` context exceeded. A control request passed 2 s later. |
+| `$defs`, **cyclic** | A prompt that makes it recurse generates for about 2 minutes (105 s measured), then fails with `500` `LanguageModelError error -1`. On 26B123 the message was context exceeded. A control request passed 14 s later. |
 | `#/definitions/` ref | `400` `undefinedReferences`. Only `$defs` resolves. |
-| Optional nullable field, `anyOf:[{type:string},{type:null}]` | When the prompt does not mention the field, the model often generates without end and fails with `500` context exceeded after about 88 s. Seen 4/6, streaming and not. The same field as `{type:string}` failed 1/6. |
+| Optional nullable field, `anyOf:[{type:string},{type:null}]` | When the prompt does not mention the field, the model often generates without end and fails with `500` context exceeded after about 88 s. Seen 8/12, streaming and not. On 26B123 it was 4/6, and the same field as `{type:string}` failed 1/6. |
 | Titled string schema | `400` unless it carries a non-empty `enum`. pydantic titles every field. |
 | `array<array<object>>` tool param | Accepted natively |
 | Vision | Real image understanding. A 256 px PNG costs 131 `prompt_tokens`. |
@@ -45,8 +45,8 @@ local research. Read it with `fm license --show` and check it with `fm license
 --status`; both print without prompting, once a privileged user has accepted it.
 Acceptance survives an OS update, but a version bump makes the user re-accept — expect
 one `sudo fm license` after each such update. Beta 2 kept `FM1 version 1.1` and the same
-clause, so the Beta 1 acceptance still holds. 26B123 also kept `FM1 version 1.1` and the
-same text, so the acceptance of 2026-09-18 still holds.
+clause, so the Beta 1 acceptance still holds. 26B123 and 26C5047e also kept `FM1 version 1.1`
+and the same text, so the acceptance of 2026-09-18 still holds.
 
 ### Private Cloud Compute on 27.2 Beta 2
 
@@ -71,14 +71,15 @@ few, and check the `quota` object in `/health` before a long run.
 
 ### Tool calling
 
-Measured 2026-10-27 on `26B123`, direct to `fm serve` unless stated.
+Measured 2026-11-24 on `26C5047e` with the 26B123 prompts, direct to `fm serve` unless
+stated.
 
 | Check | Result |
 |---|---|
-| Auto, two prompts, one tool | 20 of 20 populated `tool_calls`. 0 markers, 0 bare JSON. |
-| Auto, a prompt that needs no tool | Prose in 4 of 5. One reply called the tool. |
+| Auto, one prompt, one tool | 10 of 10 populated `tool_calls`. 0 markers, 0 bare JSON. |
+| Auto, a prompt that needs no tool | "Say hi to me.": prose 9 of 10. "What is 2+2?" and "Say hello in French.": the weather tool, 10 of 10 each. |
 | Auto, two tools, a prompt that needs both | Two calls, each routed to the right tool |
-| Auto, five tools, a prompt that needs `send_email` | `send_email` 1 of 10. `search_files` 7 of 10. |
+| Auto, five tools, a prompt that needs `send_email` | `send_email` 2 of 10. `search_files` 6 of 10. Another wording and tool set gave 10 of 10, so routing depends on the prompt. |
 | `parallel_tool_calls: false` | Ignored: the same prompt returned two calls |
 | Round trip with a `tool` result message | `200`, a prose answer that uses the result |
 | Auto, streaming | One `tool_calls` delta, then `finish_reason: tool_calls` |
@@ -93,7 +94,7 @@ better and costs fewer tokens. 10 requests per row:
 | One tool | 10/10, 254 | 10/10, 111 |
 | Two tools | 10/10, 305 | 10/10, 119 |
 | Named function | 10/10, 254 | 10/10, 111 |
-| Five tools | 2/10 to 5/10, 507 | 9/10, 142 |
+| Five tools | 2/10 and 5/10, 507 | 10/10, 142 |
 | A prompt that needs two calls | two calls, 10/10 | one call, 10/10 |
 
 `buildToolDispatch` turns each offered function into a property of one object schema,
@@ -238,8 +239,8 @@ A one-line message frames to 57 `prompt_tokens`.
 
 ## Context budget
 
-The window is 4096 tokens, and that is the whole budget. On `system`, a 4056-token prompt
-passes and about 4106 overflows. On 27.2, `pcc` has a window of about 32k, but only from
+The window is 4096 tokens, and that is the whole budget. On `system`, a 4079-token prompt
+passes. On 27.2, `pcc` has a window of about 32k, but only from
 a Terminal.app context.
 
 An agent client's own gauge reads low, because it counts only `messages[].content` while

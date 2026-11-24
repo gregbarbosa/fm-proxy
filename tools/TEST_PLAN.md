@@ -10,7 +10,7 @@ Three layers. Run them in order. Each catches what the layer above cannot.
 
 ## Layer 1 — unit and integration
 
-`npm test`. Expect **179 pass, 0 fail**. Without `fm`, as on a CI runner, expect 177 pass
+`npm test`. Expect **184 pass, 0 fail**. Without `fm`, as on a CI runner, expect 182 pass
 and 2 skipped.
 
 A skipped test means the `fm` CLI is unavailable. Check the licence with `fm license
@@ -91,8 +91,7 @@ once before you investigate.
 If several unrelated checks fail at once, suspect a poisoned server rather than the
 code: a cyclic `$defs` request hangs `fm serve` and it answers nothing afterwards. The proxy
 now rejects those before they are forwarded, but a direct request still does it.
-On 27.2 a cyclic request generates for about 2 minutes and then fails with context
-exceeded. Poll a control request until it passes.
+A cyclic request generates for about 2 minutes and then fails. Poll a control request until it passes.
 
 Expect the first request after a restart of `fm serve` to take about 25 seconds while the model
 reloads. Do not read the delay as a second failure.

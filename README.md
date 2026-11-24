@@ -11,7 +11,7 @@ corrects those departures. It has no dependencies.
 > **Read the licence before you use this.**
 >
 > `fm` runs only after you accept Apple's licence with `sudo fm license`. The licence
-> (`FM1 version 1.1` on macOS 27.2) says:
+> (`FM1 version 1.1` on macOS 27.2 and 27.3) says:
 >
 > > YOU ARE ALSO AGREEING TO NOT PROGRAMMATICALLY ACCESS OR USE APPLE MODELS THROUGH
 > > APPLE SOFTWARE OR SERVICES EXCEPT AS EXPRESSLY PERMITTED.
@@ -28,7 +28,7 @@ corrects those departures. It has no dependencies.
 
 ## Requirements
 
-- macOS 27.2 or later. Last tested on macOS 27.2 RC (`26B123`).
+- macOS 27.2 or later. Last tested on macOS 27.3 Beta 2 (`26C5047e`).
 - Apple Intelligence enabled, with an Apple Account signed in.
 - Node.js 18 or later.
 - The accepted `fm` licence. Run `sudo fm license` once. Until you do, every `fm`
@@ -57,7 +57,7 @@ npx github:gregbarbosa/fm-proxy     # or: node fm-proxy.js
 
 - Base URL: `http://127.0.0.1:1977/v1`
 - API key: any value. Most SDKs need one. The proxy ignores it.
-- Models: `system`, the on-device model with a 4096-token window. On macOS 27.2 you can
+- Models: `system`, the on-device model with a 4096-token window. You can
   also use `pcc`, Private Cloud Compute, with a window of about 32k tokens.
 
 ```python
@@ -142,6 +142,7 @@ as a 400, so an OpenAI SDK does not retry it.
 | `invalid_request_error` / `cross_site_refused` | `fm serve` refused the request as cross-site. The proxy removes the usual causes, so report this as a bug. | No. |
 | `invalid_request_error` / `invalid_request` | Any other `400`, such as an unknown model or `n > 1`. | No. |
 | `server_error` / `model_service_unavailable` | The on-device model service is in the `SensitiveContentAnalysisML error 15` state. It clears itself, in less than a minute to about 8 minutes. | Yes, after some minutes. The proxy does not retry it. |
+| `insufficient_quota` | The Private Cloud Compute quota is spent. An HTTP `429`. | No. Wait for the quota to reset. |
 | `rate_limit_exceeded` | A transient capacity error. The proxy has already retried it. | Yes, later. |
 | `server_error` / `upstream_closed` | `fm serve` closed the connection before the reply ended. The proxy has already retried it if nothing was sent. | Yes. |
 | `server_error` / `upstream_timeout` | The request ran past `FM_UPSTREAM_TIMEOUT_MS`. Before any output it is a `504`; after, an error frame and `[DONE]`. | No. A retry runs as long again. |

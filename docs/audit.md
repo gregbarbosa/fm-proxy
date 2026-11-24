@@ -45,19 +45,22 @@ reference carries them in the discussion block. Root help's MODELS section lists
 `fm --version` does **not** exist (errors "Unknown option"). To detect when Apple ships a
 new `fm`/FoundationModels build across macOS betas, fingerprint the binary:
 
-| What | How | Beta 2 value | Beta 3 value | Beta 4 value | Beta 5 value | Beta 6 value | Beta 7 value | Beta 8 value | 27.0 RC | 27.2 Beta | 27.2 Beta 2 | 27.2 `26B118` | 27.2 RC |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| fm source version | `otool -l /usr/bin/fm \| grep -A2 LC_SOURCE_VERSION` | `2.0.55.1.402` | `2.0.59` | `2.0.62.1.402` | `2.0.68.1.401` | `2.0.68.1.401` | `2.0.68.1.402` | `2.0.68.1.402` | `2.0.68.1.402` | `2.1.7.1.901` | `2.1.8.1.900` | `2.1.14` | `2.1.14` |
-| Framework version | `plutil -p /System/Library/Frameworks/FoundationModels.framework/Resources/Info.plist \| grep CFBundleVersion` | `2.0.55.1.402` | `2.0.59` | `2.0.62.1.402` | `2.0.68.1.401` | `2.0.68.1.401` | `2.0.68.1.402` | `2.0.68.1.402` | `2.0.68.1.402` | `2.1.7.1.901` | `2.1.8.1.900` | `2.1.14` | `2.1.14` |
-| Runtime version | `codesign -dvvv /usr/bin/fm` → `Runtime Version=` | `27.0.0` | `27.0.0` | `27.0.0` | `27.0.0` | `27.0.0` | `27.0.0` | `27.0.0` | `27.0.0` | `27.2.0` | `27.2.0` | `27.2.0` | `27.2.0` |
-| Rebuild date | `ls -la /usr/bin/fm` (mtime) | Jun 19 2026 | Jul 3 2026 | Jul 17 2026 | Aug 7 2026 | Aug 14 2026 | Aug 21 2026 | Aug 27 2026 | Sep 3 2026 | Sep 13 2026 | Sep 19 2026 | Oct 16 2026 | Oct 22 2026 |
-| macOS build | `sw_vers` → `BuildVersion` | `26A5368g` (27.0 Beta 2) | `26A5378j` (27.0 Beta 3) | `26A5388g` (27.0 Beta 4) | `26A5406e` (27.0 Beta 5) | `26A5416b` (27.0 Beta 6) | `26A5421a` (27.0 Beta 7) | `26A5425a` (27.0 Beta 8) | `26A428` (27.0 RC) | `26B5086k` (27.2 Beta) | `26B5091g` (27.2 Beta 2) | `26B118` (27.2) | `26B123` (27.2 RC) |
+| What | How | Beta 2 value | Beta 3 value | Beta 4 value | Beta 5 value | Beta 6 value | Beta 7 value | Beta 8 value | 27.0 RC | 27.2 Beta | 27.2 Beta 2 | 27.2 `26B118` | 27.2 RC | 27.3 Beta 2 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| fm source version | `otool -l /usr/bin/fm \| grep -A2 LC_SOURCE_VERSION` | `2.0.55.1.402` | `2.0.59` | `2.0.62.1.402` | `2.0.68.1.401` | `2.0.68.1.401` | `2.0.68.1.402` | `2.0.68.1.402` | `2.0.68.1.402` | `2.1.7.1.901` | `2.1.8.1.900` | `2.1.14` | `2.1.14` | `2.2.12.2` |
+| Framework version | `plutil -p /System/Library/Frameworks/FoundationModels.framework/Resources/Info.plist \| grep CFBundleVersion` | `2.0.55.1.402` | `2.0.59` | `2.0.62.1.402` | `2.0.68.1.401` | `2.0.68.1.401` | `2.0.68.1.402` | `2.0.68.1.402` | `2.0.68.1.402` | `2.1.7.1.901` | `2.1.8.1.900` | `2.1.14` | `2.1.14` | `2.2.12.2` |
+| Runtime version | `codesign -dvvv /usr/bin/fm` → `Runtime Version=` | `27.0.0` | `27.0.0` | `27.0.0` | `27.0.0` | `27.0.0` | `27.0.0` | `27.0.0` | `27.0.0` | `27.2.0` | `27.2.0` | `27.2.0` | `27.2.0` | `27.3.0` |
+| Rebuild date | `ls -la /usr/bin/fm` (mtime) | Jun 19 2026 | Jul 3 2026 | Jul 17 2026 | Aug 7 2026 | Aug 14 2026 | Aug 21 2026 | Aug 27 2026 | Sep 3 2026 | Sep 13 2026 | Sep 19 2026 | Oct 16 2026 | Oct 22 2026 | Nov 13 2026 |
+| macOS build | `sw_vers` → `BuildVersion` | `26A5368g` (27.0 Beta 2) | `26A5378j` (27.0 Beta 3) | `26A5388g` (27.0 Beta 4) | `26A5406e` (27.0 Beta 5) | `26A5416b` (27.0 Beta 6) | `26A5421a` (27.0 Beta 7) | `26A5425a` (27.0 Beta 8) | `26A428` (27.0 RC) | `26B5086k` (27.2 Beta) | `26B5091g` (27.2 Beta 2) | `26B118` (27.2) | `26B123` (27.2 RC) | `26C5047e` (27.3 Beta 2) |
 
 New fingerprint dimension on the 27.2 beta: `fm respond --model system --show-assets`
 prints the exact asset bundles behind each inference — on `26B5086k` that is
 `com.apple.fm.language.instruct_3b.fm_api_generic.draft_14.1000.81321.13.205102,0`,
 `…instruct_3b.tokenizer_14.1000.0.13.205099,0`, and
 `…instruct_3b.fm_api_generic_14.1000.0.13.103386,0`. The on-device model is `instruct_3b`.
+On `26C5047e` they are `…fm_api_generic_14.2000.0.13.103490,0`,
+`…fm_api_generic.draft_14.2000.81321.13.205382,0` and
+`…tokenizer_14.2000.0.13.205375,0`.
 Asset IDs are finer-grained than the `fm` source version — they move when Apple swaps
 weights without rebuilding the CLI. Check them alongside the binary in future audits.
 The weights themselves are root-proof: all four `UAF_FM_*` AssetsV2 domains
@@ -155,6 +158,7 @@ authoritative for what is true now.
 | 27.2 Beta 2 `26B5091g` | 2.1.8.1.900 | Identical CLI surface, licence and model asset IDs. **PCC works from Terminal.app**, direct and through the proxy, with a window of about 32k: the entitlement fault is fixed. `$defs` entries no longer need `x-order` or `additionalProperties`. A cyclic `$defs` now hangs the model service below `fm serve` for about 2 minutes, and a restart of `fm serve` does not clear it. Tool-call content moved mostly to bare `{"tool_call": ...}` JSON, with markers in 1 of 20 replies. Every other wall holds. No proxy code change. |
 | 27.2 `26B118` | 2.1.14 | Not audited. Fingerprint only, read 2026-10-22. |
 | 27.2 RC `26B123` | 2.1.14 | Rebuilt binary with the same `fm` version as `26B118`. Licence and model asset IDs unchanged since Beta 2. Three `fm chat` screen-reader options arrived in `26B118` or `26B123`; the audit cannot tell which. **Native tool calling works**: auto and forced both populate `tool_calls`, on both paths, with no marker or bare-JSON leak in 20 of 20. A cyclic `$defs` no longer hangs the service; it generates for about 2 minutes and fails with context exceeded. Every other wall holds. No proxy code change. |
+| 27.3 Beta 2 `26C5047e` | 2.2.12.2 | Identical CLI surface and licence. **New model assets**, `14.1000` to `14.2000`; `fm models` labels `system` as `AFM 3 Core`. Apple's 27.3 Beta 2 release notes name neither `fm` nor Foundation Models. Every wall holds: native five-tool routing is still poor, and the nullable runaway persists. A cyclic `$defs` now ends with `LanguageModelError error -1` after 105 s, not with context exceeded. `pcc` not audited. The audit found one proxy gap: a spent Private Cloud Compute quota was retried and came back as a 500 or 503. |
 
 Beta 7, Beta 8 and the RC shared `fm` 2.0.68.1.402 and a byte-identical help tree, so
 only the binary's mtime distinguished them. The 27.2 beta broke that streak with a
