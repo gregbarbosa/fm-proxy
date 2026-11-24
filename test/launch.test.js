@@ -1,7 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { freePort, request } = require("./helpers");
 
 // The launcher's flags must reach the proxy, not only the launcher's own messages.
@@ -30,4 +32,18 @@ test("fm-launch.sh passes --fm-port, --proxy-port and --fm-bin to the proxy", as
   } finally {
     try { process.kill(-launcher.pid, "SIGTERM"); } catch {}
   }
+});
+
+// fm allows pcc only when every process above it is Apple-signed. A Homebrew bash first
+// on PATH is not, so the launcher must not look its interpreter up there.
+test("fm-launch.sh does not run under a bash found on PATH", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fm-launch-"));
+  try {
+    fs.writeFileSync(path.join(dir, "bash"), "#!/bin/sh\necho DECOY\n", { mode: 0o755 });
+    const r = spawnSync(path.join(__dirname, "..", "fm-launch.sh"), ["--help"],
+      { encoding: "utf8", env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.ok(!r.stdout.includes("DECOY"), r.stdout);
+    assert.ok(r.stdout.includes("Usage: ./fm-launch.sh"), r.stdout);
+  } finally { fs.rmSync(dir, { recursive: true }); }
 });
