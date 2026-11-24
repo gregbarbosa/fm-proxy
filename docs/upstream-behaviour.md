@@ -131,6 +131,9 @@ Caution: a forced call returns exactly one tool call, and it replaces a caller's
   refused while the same command in Terminal.app proceeds. `fm serve` inherits the
   context it was launched from, so a proxy in front of an agent-launched `fm serve`
   cannot reach `pcc` either. Launch the stack from Terminal.app if you want to test it.
+  `fm` also refuses `pcc` under a parent that is not Apple-signed. On `26C5047e`, in one Terminal.app
+  tab, `fm models` listed `pcc` as available when zsh ran it and refused it when Node
+  ran it. That is why `fm-launch.sh` runs under `/bin/bash`, not the first bash on `PATH`.
 - **`com.apple.SensitiveContentAnalysisML error 15` is environmental.** It appears on a
   machine still settling after an OS update, and it clears itself: on the RC it cleared
   in about 20 to 30 minutes with no intervention. An experiment ruled out both the cyclic
