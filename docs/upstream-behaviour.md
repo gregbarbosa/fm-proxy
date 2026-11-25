@@ -32,7 +32,7 @@ re-derive it from the release history in `docs/audit.md`.
 | Titled string schema | `400` unless it carries a non-empty `enum`. pydantic titles every field. |
 | `array<array<object>>` tool param | Accepted natively |
 | Vision | Real image understanding. A 256 px PNG costs 131 `prompt_tokens`. |
-| Private Cloud Compute | Back as a second model. `GET /v1/models` lists `system,pcc`, and a `pcc` request is accepted — but only when `fm serve` itself runs from a Terminal.app context. Otherwise it 503s fast: `Model 'pcc' is unavailable: Private Cloud Compute is not available in this context. Please use the Terminal app.` From Terminal.app, `fm respond --model pcc "Say hi"` answers. Beta 1 failed there with `The system is not ready.`; see the operational note. With `fm serve` launched from Terminal.app, `pcc` works direct and through the proxy. See "Private Cloud Compute on 27.2 Beta 2". |
+| Private Cloud Compute | Back as a second model. `GET /v1/models` lists `system,pcc`, and a `pcc` request is accepted — but only when `fm serve` itself runs from a Terminal.app context. Otherwise it 503s fast: `Model 'pcc' is unavailable: Private Cloud Compute is not available in this context. Please use the Terminal app.` From Terminal.app, `fm respond --model pcc "Say hi"` answers. Beta 1 failed there with `The system is not ready.`; see the operational note. With `fm serve` launched from Terminal.app, `pcc` works direct and through the proxy. See "Private Cloud Compute on 27.3 Beta 2". |
 | Unknown model name | `400 Unknown model 'gpt-4o'. Available models: system, pcc. Start fm serve with --model-provider to reach other models.` With a `default-model-provider` set, `fm serve` sends the name to that provider instead. If the provider is down, the reply is `500 Could not connect to the server.` A provider's own 4xx arrives wrapped in a 500: `HTTP error with status code 400: ...`. The proxy types a wrapped 4xx other than 429 as `provider_rejected` and does not retry it. |
 | `--model-provider` client paths | fm appends `/v1/chat/completions` to the base URL and POSTs `stream:true` SSE with `stream_options.include_usage` (captured on a local listener). Register the bare host — for LM Studio `http://127.0.0.1:1234`, not `…/v1`. Model listing probes `{base}/models` without the `/v1`, which LM Studio does not serve; the error is cosmetic, chat works regardless. The `messages` array passes through verbatim: **no system prompt of fm's own** — `-i/--instructions` becomes the literal `system` message, otherwise the request carries only the user turn (plus empty `tools` and the `-m` id as `model`). |
 | Cross-site headers | `403 Cross-site requests are not allowed.` if the request carries `Origin`, `Referer`, or `Sec-Fetch-*`, or a `Content-Type` of `text/plain`, `application/x-www-form-urlencoded`, or `multipart/form-data`. `application/json` and no `Content-Type` pass. The proxy removes the headers, sends `application/json`, and types a 403 as `cross_site_refused` without a retry. |
@@ -48,23 +48,30 @@ one `sudo fm license` after each such update. Beta 2 kept `FM1 version 1.1` and 
 clause, so the Beta 1 acceptance still holds. 26B123 and 26C5047e also kept `FM1 version 1.1`
 and the same text, so the acceptance of 2026-09-18 still holds.
 
-### Private Cloud Compute on 27.2 Beta 2
+### Private Cloud Compute on 27.3 Beta 2
 
-Measured 2026-09-22 with `fm serve` launched from Terminal.app. The proxy needs no
-`pcc`-specific code.
+Measured 2026-11-24 on `26C5047e` with the stack launched from Terminal.app. `fm models`
+labels `pcc` as `AFM 3 Cloud`. The proxy needs no `pcc`-specific request code.
 
 | Behaviour | `pcc` |
 |---|---|
-| `/health` | Lists `pcc` as available, with a `quota` object: `limit_reached`, `approaching_limit` |
+| `/health` | Lists `pcc` as available, with a `quota` object: `limit_reached`, `approaching_limit`, and `resets_at`, which the 27.2 readings did not have. It read `2026-11-25T08:01:00Z`, one minute after midnight Pacific, and did not change during the audit. |
 | Prompt framing | `hello world` is 53 `prompt_tokens`. `system` is 57. |
-| Context window | About 32k. 31,555 passes, ~33,055 overflows with `context_length_exceeded`. |
-| Large prompts | Can fail with `LanguageModelError error -1` and succeed on a later try. It happened at 24k and 30k while 31.5k passed. Read it as a rate limit, as on 27.0. |
+| Context window | About 32k. 32,357 tokens passed. A prompt of about 33,057 failed at once with context exceeded. |
+| Large prompts | 24,057 to 32,357 tokens passed, 5 of 5, in 11 to 16 s. On 27.2 some failed with `LanguageModelError error -1` and passed on a later try. |
+| Large prompts of one repeated word | At 31,400 words, no reply in 150 s streaming and 140 s not streaming. 24,000 words passed in 12 s. The same length of mixed words passed both ways. 32,300 and 33,000 repeated words also had no reply in 150 s. |
 | Streaming | Works through the proxy, with one usage frame |
-| Tool calling, auto | A real `tool_call` on 26B123 (1 of 1) |
-| Forced `tool_choice`, raw | A real `tool_call` on 26B123 (1 of 1) |
-| Forced `tool_choice`, via proxy | A real `tool_call` with valid arguments |
+| Tool calling, auto | A real `tool_call`, direct and through the proxy (1 of 1 each) |
+| Forced `tool_choice`, raw | A real `tool_call` (1 of 1) |
+| Forced `tool_choice`, via proxy | A real `tool_call` with valid arguments (1 of 1) |
+| `response_format` JSON schema, via proxy | Valid JSON (1 of 1) |
 | `n > 1` | `400`, as on `system` |
-| `reasoning_effort` | Used. `low`, `medium`, and `high` are accepted; any other value 400s. The reasoning is hidden: `content` does not change and `reasoning_tokens` reads 0, but `completion_tokens` counts it. One prompt, twice each: none 11 tokens in 0.7 s, `low` 121 in 1.4 s, `high` 225 in 2.1 s. The proxy forwards it. On `system`, `fm serve` 400s the field, so the proxy removes it there. |
+| `cached_tokens` | Populated: 42 with no `reasoning_effort`, 26 at `low`, 4 at `medium` and `high` |
+| `reasoning_effort` | `low`, `medium`, and `high` are accepted; any other value 400s. `medium` and `high` reason: 138 to 690 tokens, 1.7 to 4.6 s, 7 of 7. `reasoning_tokens` now counts them (it read 0 on 27.2), and `completion_tokens` includes them. `low` added no reasoning tokens, 3 of 3. The reasoning text stays hidden, also when streaming. |
+| Reply format at `medium` and `high` | The math answer arrived as `\boxed{...}`, 7 of 7 over two prompts. Never with no effort or `low`. The proxy forwards it unchanged. |
+
+The proxy forwards `reasoning_effort` to `pcc`. On `system`, `fm serve` 400s the field, so
+the proxy removes it there.
 
 Caution: every `pcc` request uses the account's Private Cloud Compute quota. Keep probes
 few, and check the `quota` object in `/health` before a long run.
@@ -131,9 +138,10 @@ Caution: a forced call returns exactly one tool call, and it replaces a caller's
   refused while the same command in Terminal.app proceeds. `fm serve` inherits the
   context it was launched from, so a proxy in front of an agent-launched `fm serve`
   cannot reach `pcc` either. Launch the stack from Terminal.app if you want to test it.
-  `fm` also refuses `pcc` under a parent that is not Apple-signed. On `26C5047e`, in one Terminal.app
-  tab, `fm models` listed `pcc` as available when zsh ran it and refused it when Node
-  ran it. That is why `fm-launch.sh` runs under `/bin/bash`, not the first bash on `PATH`.
+  `fm` also refuses `pcc` under a parent that is not Apple-signed. On `26C5047e`, in one
+  Terminal.app tab, `fm models` listed `pcc` as available when zsh ran it and refused it
+  when Node ran it. That is why `fm-launch.sh` runs under `/bin/bash`, not the first bash
+  on `PATH`.
 - **`com.apple.SensitiveContentAnalysisML error 15` is environmental.** It appears on a
   machine still settling after an OS update, and it clears itself: on the RC it cleared
   in about 20 to 30 minutes with no intervention. An experiment ruled out both the cyclic
