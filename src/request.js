@@ -2,6 +2,7 @@
 const { fixToolSchema, fixResponseFormatSchema, findCyclicDefs } = require("./schema");
 const { buildToolDispatch, applyToolDispatch } = require("./dispatch");
 const { countPromptTokens } = require("./tokens");
+const { FM_PORT } = require("./config");
 
 // Rewrites the parsed body in place. Values the relays need, such as `stop`, are
 // returned and never put back on `parsed`: anything left on it goes upstream.
@@ -112,6 +113,9 @@ function prepareUpstream(req, body) {
   // Transfer-Encoding is illegal framing.
   delete headers["transfer-encoding"];
   for (const h of Object.keys(headers)) if (isCrossSiteHeader(h)) delete headers[h];
+  // fm serve also refuses a Host that is not local. A client on another machine sends
+  // the proxy's LAN name or address.
+  headers.host = `127.0.0.1:${FM_PORT}`;
 
   return {
     upstreamBody, headers, cycle,

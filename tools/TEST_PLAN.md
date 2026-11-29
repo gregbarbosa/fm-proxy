@@ -10,7 +10,7 @@ Three layers. Run them in order. Each catches what the layer above cannot.
 
 ## Layer 1 — unit and integration
 
-`npm test`. Expect **184 pass, 0 fail**. Without `fm`, as on a CI runner, expect 182 pass
+`npm test`. Expect **185 pass, 0 fail**. Without `fm`, as on a CI runner, expect 183 pass
 and 2 skipped.
 
 A skipped test means the `fm` CLI is unavailable. Check the licence with `fm license

@@ -277,6 +277,32 @@ test("cross-site request headers are stripped before the upstream hop", async ()
   } finally { await stack.stop(); }
 });
 
+// fm serve also answers 403 to a Host that is not local. A client on another machine
+// sends the proxy's LAN name or address as Host (gregbarbosa/fm-proxy#1).
+test("the upstream Host is fm serve's own local address", async () => {
+  let seen = null;
+  const stack = await startStack({
+    handler: (req, parsed, res) => {
+      seen = req.headers;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        id: "x", object: "chat.completion", model: "system",
+        choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }));
+    },
+  });
+  try {
+    await request(stack.proxyPort,
+      { method: "POST", path: "/v1/chat/completions", headers: {
+        "content-type": "application/json", host: "mymac.local:1977",
+      } },
+      JSON.stringify({ model: "system", stream: false, messages: [{ role: "user", content: "hi" }] }));
+    assert.ok(seen, "upstream never saw the request");
+    assert.strictEqual(seen.host, `127.0.0.1:${stack.upstreamPort}`, "a remote Host reached fm serve; it would 403");
+  } finally { await stack.stop(); }
+});
+
 test("a browser-shaped request still returns CORS headers to the client", async () => {
   const stack = await startStack();
   try {

@@ -91,6 +91,7 @@ async function startStack({ handler, deadUpstream = false, maxRetries = 0, env =
 
   return {
     proxyPort,
+    upstreamPort,
     getLastBody: () => lastBody,
     getStderr: () => stderr,
     getStdout: () => stdout,

@@ -119,7 +119,7 @@ the call.
 | Rejects a tool with no `description` | Sends an empty description |
 | Ignores `tool_choice: "none"` and writes a call as text | Removes the tools from the request |
 | Routes forced calls poorly among many tools | Translates a forced call into structured output |
-| Refuses requests with `Origin` or `Referer` headers | Removes them, so browser clients work |
+| Refuses requests with `Origin` or `Referer` headers, or a `Host` that is not local | Removes the headers and sends its own local `Host`, so browser clients and clients on other machines work |
 | Refuses a body sent as `text/plain`, a form, or multipart | Sends the body as `application/json` |
 
 ## Errors

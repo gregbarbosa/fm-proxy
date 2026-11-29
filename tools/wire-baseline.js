@@ -38,7 +38,7 @@ function startStub() {
       req.on("data", (c) => (body += c));
       req.on("end", () => {
         let parsed = null; try { parsed = JSON.parse(body); } catch {}
-        forwarded.push({ url: req.url, method: req.method, body: parsed });
+        forwarded.push({ url: req.url, method: req.method, host: req.headers.host, body: parsed });
         if (req.url.includes("/chat/completions") && parsed && parsed.stream) {
           res.writeHead(200, { "content-type": "text/event-stream" });
           res.end(CANNED_SSE);
@@ -140,7 +140,7 @@ const CASES = [
     const res = await request(body);
     record.cases.push({
       label,
-      sent_upstream: forwarded.map((f) => ({ url: f.url, body: f.body })),
+      sent_upstream: forwarded.map((f) => ({ url: f.url, host: f.host, body: f.body })),
       returned: { status: res.status, contentType: res.headers["content-type"] || null, body: norm(res.body) },
     });
   }
