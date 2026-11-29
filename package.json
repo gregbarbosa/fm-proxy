@@ -1,6 +1,6 @@
 {
   "name": "fm-proxy",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "An OpenAI-compatible endpoint for Apple's on-device Foundation Models (fm serve).",
   "license": "MIT",
   "repository": "github:gregbarbosa/fm-proxy",
