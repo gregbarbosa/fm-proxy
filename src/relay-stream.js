@@ -229,7 +229,7 @@ function relayStreamingChat({ res, proxyRes, gate, ctx, reqStart }) {
     }
     const now = Date.now();
     logToks(ctx.model, "stream", Number(usage.completion_tokens) || 0, now - reqStart,
-      tFirstToken != null ? tFirstToken - reqStart : null);
+      tFirstToken != null ? tFirstToken - reqStart : null, ctx.parsed && ctx.parsed.reasoning_effort);
 
     // fm serve reports "stop" when it stopped at the cap. An abort wins over the cap, and
     // so do a tool call and a matched stop sequence: neither is truncated text.

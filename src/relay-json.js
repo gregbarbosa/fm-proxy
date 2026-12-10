@@ -118,7 +118,8 @@ function relayNonStreamingChat({ res, proxyRes, gate, ctx, reqStart }) {
       fixReply(obj, ctx);
     }
 
-    logToks(ctx.model, "sync", (obj && obj.usage && obj.usage.completion_tokens) || 0, Date.now() - reqStart);
+    logToks(ctx.model, "sync", (obj && obj.usage && obj.usage.completion_tokens) || 0, Date.now() - reqStart,
+      null, ctx.parsed && ctx.parsed.reasoning_effort);
     gate.markCommitted();
     // An error is sent as JSON even when the client asked for SSE, as OpenAI does.
     if (ctx.dispatchStreamOut && obj && !isErrorPayload(obj)) {
