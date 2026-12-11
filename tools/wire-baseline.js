@@ -124,12 +124,20 @@ const CASES = [
   ["response_format strict nullable", { model: "system", messages: M, response_format: RF_STRICT, max_tokens: 10, stream: false }],
   ["response_format definitions ref", { model: "system", messages: M, response_format: RF_DEFINITIONS, max_tokens: 10, stream: false }],
   ["unknown model", { model: "not-a-model", messages: M, max_tokens: 10, stream: false }],
+  ["pcc reasoning_effort forwarded", { model: "pcc", messages: M, max_tokens: 10, stream: false, reasoning_effort: "low" }],
+  ["pcc without reasoning_effort uses the default", { model: "pcc", messages: M, max_tokens: 10, stream: false }],
+  ["pcc null reasoning_effort uses the default", { model: "pcc", messages: M, max_tokens: 10, stream: false, reasoning_effort: null }],
+  ["pcc empty reasoning_effort uses the default", { model: "pcc", messages: M, max_tokens: 10, stream: false, reasoning_effort: "" }],
 ];
 
 (async () => {
   const stub = await startStub();
   const proxy = spawn("node", [PROXY_JS], {
-    env: { ...process.env, FM_PORT: String(STUB_PORT), PROXY_PORT: String(PROXY_PORT) },
+    // The pcc-default case needs a configured default or it records nothing
+    // upstream. A caller's own setting wins; "high" is the fallback so a plain
+    // run is deterministic.
+    env: { ...process.env, FM_PORT: String(STUB_PORT), PROXY_PORT: String(PROXY_PORT),
+           FM_REASONING_EFFORT_DEFAULT: (process.env.FM_REASONING_EFFORT_DEFAULT || "").trim() || "high" },
     stdio: ["ignore", "ignore", "ignore"],
   });
   await new Promise((r) => setTimeout(r, 1500));

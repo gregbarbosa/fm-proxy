@@ -41,14 +41,16 @@ function diag(label, extra = "") {
 // One throughput line per completion. `dur` is the whole request. The rate counts from
 // the first token when there is one, but a reply that arrives in one chunk has no time
 // after its first token, so the rate then counts the whole request.
-function logToks(model, kind, completionTokens, totalMs, ttftMs) {
+// `effort`, when the request carried one, is appended so each line shows the
+// reasoning depth behind its token rate.
+function logToks(model, kind, completionTokens, totalMs, ttftMs, effort) {
   const total = Math.max(1, Math.round(totalMs));
   const afterFirst = ttftMs != null ? total - ttftMs : 0;
   const rateMs = afterFirst >= 1 ? afterFirst : total;
   const tps = completionTokens / (rateMs / 1000);
   const ttft = ttftMs != null ? ` ttft=${Math.round(ttftMs)}ms` : "";
   console.error(`[toks] model=${model} ${kind} out=${completionTokens} ` +
-    `dur=${total}ms${ttft} => ${tps.toFixed(1)} tok/s`);
+    `dur=${total}ms${ttft} => ${tps.toFixed(1)} tok/s effort=${effort || "(none)"}`);
 }
 
 module.exports = { CORS_HEADERS, relayHead, writeSseHead, writeJsonError, diag, logToks };

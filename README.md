@@ -113,7 +113,7 @@ the call.
 | Ignores `max_tokens` | Maps it to `max_completion_tokens`, and reports `length` when the reply reached the cap |
 | Rejects `stop` | Applies `stop` to the reply itself |
 | Rejects the `developer` role | Sends it as `system` |
-| Rejects `reasoning_effort` on `system` | Removes it for `system`. Forwards it to `pcc`, where it adds hidden reasoning tokens. |
+| Rejects `reasoning_effort` on `system` | Removes it for `system`. Forwards it to `pcc`, where it adds hidden reasoning tokens. A `pcc` request that sends none gets `FM_REASONING_EFFORT_DEFAULT`, when that is set. |
 | Rejects a `type` array such as `["string","null"]` | Keeps the first non-null type |
 | Rejects a `$ref` it cannot resolve, and every `$ref` in tool parameters | Inlines every `$ref`, from `$defs` or `definitions`, and removes the tables |
 | Rejects a titled string without an `enum`, which pydantic emits for every field | Removes `title` from every node that is not an object |
@@ -180,6 +180,7 @@ The proxy reads its configuration from the environment.
 | `FM_RETRY_BASE_MS` | `1000` | The first retry delay. It doubles for each attempt. |
 | `FM_RETRY_CAP_MS` | `15000` | The longest retry delay. |
 | `FM_UPSTREAM_TIMEOUT_MS` | `180000` | The longest a chat request may take, retries included. Then the client gets `upstream_timeout`. A full reply takes about 2 minutes. `0` turns it off. `fm serve` keeps generating the abandoned reply, so the next request can wait for it. |
+| `FM_REASONING_EFFORT_DEFAULT` | *(empty)* | The `reasoning_effort` (`low`, `medium` or `high`) sent on `pcc` requests that carry none. Empty leaves the request untouched, and a value the client sent always wins. |
 
 Warning: the proxy ignores the API key. If you set `PROXY_HOST=0.0.0.0`, any host on
 your network can use the model.
