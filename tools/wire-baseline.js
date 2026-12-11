@@ -137,7 +137,7 @@ const CASES = [
     // upstream. A caller's own setting wins; "high" is the fallback so a plain
     // run is deterministic.
     env: { ...process.env, FM_PORT: String(STUB_PORT), PROXY_PORT: String(PROXY_PORT),
-           FM_REASONING_EFFORT_DEFAULT: process.env.FM_REASONING_EFFORT_DEFAULT || "high" },
+           FM_REASONING_EFFORT_DEFAULT: (process.env.FM_REASONING_EFFORT_DEFAULT || "").trim() || "high" },
     stdio: ["ignore", "ignore", "ignore"],
   });
   await new Promise((r) => setTimeout(r, 1500));

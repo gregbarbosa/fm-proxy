@@ -257,6 +257,15 @@ test("reasoning effort default: unset leaves a pcc request unchanged", async (t)
   assert.deepStrictEqual(stack.getLastBody(), body);
 });
 
+test("reasoning effort default: null and empty-string reasoning_effort on pcc are stripped when default is unset", async (t) => {
+  const stack = await startStack({ env: { FM_REASONING_EFFORT_DEFAULT: "" } });
+  t.after(() => stack.stop());
+  for (const value of [null, ""]) {
+    await postChat(stack, chatBody({ model: "pcc", reasoning_effort: value }));
+    assert.strictEqual("reasoning_effort" in stack.getLastBody(), false, String(value));
+  }
+});
+
 test("reasoning effort default: injected into a pcc request that sends none", async (t) => {
   const stack = await startStack({ env: EFFORT_ENV });
   t.after(() => stack.stop());

@@ -81,6 +81,52 @@ test("tok/s: a request carrying reasoning_effort logs effort=<value>", async () 
   } finally { await stack.stop(); }
 });
 
+test("tok/s: streaming completion with reasoning_effort logs effort=<value> and ttft", async () => {
+  const stack = await startStack({
+    handler: (req, parsed, res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.write('data: {"id":"x","model":"pcc","choices":[{"index":0,"delta":{"content":"hello"}}]}\n\n');
+      res.write('data: {"id":"x","model":"pcc","choices":[{"index":0,"finish_reason":"stop"}]}\n\n');
+      res.write("data: [DONE]\n\n");
+      res.end();
+    },
+  });
+  try {
+    const payload = JSON.stringify({
+      model: "pcc", stream: true, reasoning_effort: "medium",
+      messages: [{ role: "user", content: "hi" }],
+    });
+    const res = await request(stack.proxyPort,
+      { method: "POST", path: "/v1/chat/completions", headers: { "content-type": "application/json" } },
+      payload);
+    assert.strictEqual(res.status, 200, `body=${res.body} stderr=${stack.getStderr()}`);
+    const line = stack.getStderr().split("\n").find((l) => l.includes("[toks]"));
+    assert.ok(line, `no [toks] line in stderr:\n${stack.getStderr()}`);
+    assert.match(line, /model=pcc/);
+    assert.match(line, /\sstream\s/);
+    assert.match(line, /ttft=\d+ms/);
+    assert.match(line, /effort=medium\b/);
+  } finally { await stack.stop(); }
+});
+
+test("tok/s: default-injected reasoning_effort logs effort=<default>", async () => {
+  const stack = await startStack({ env: { FM_REASONING_EFFORT_DEFAULT: "high" } });
+  try {
+    const payload = JSON.stringify({
+      model: "pcc",
+      messages: [{ role: "user", content: "hi" }],
+    });
+    const res = await request(stack.proxyPort,
+      { method: "POST", path: "/v1/chat/completions", headers: { "content-type": "application/json" } },
+      payload);
+    assert.strictEqual(res.status, 200, `body=${res.body} stderr=${stack.getStderr()}`);
+    const line = stack.getStderr().split("\n").find((l) => l.includes("[toks]"));
+    assert.ok(line, `no [toks] line in stderr:\n${stack.getStderr()}`);
+    assert.match(line, /model=pcc/);
+    assert.match(line, /effort=high\b/);
+  } finally { await stack.stop(); }
+});
+
 // ── token usage passthrough ─────────────────────────────────────────────────────────
 // fm serve 2.0.59 (macOS 27 Beta 3) fixed non-streaming usage.prompt_tokens: it used
 // to be hardcoded 0, so the proxy overwrote it with its own "assembled" estimate.

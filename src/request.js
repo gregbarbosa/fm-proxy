@@ -23,15 +23,17 @@ function rewriteRequest(body) {
   delete parsed.stop;
   // fm serve 400s on `reasoning_effort` for `system`. `pcc` and provider models use it.
   if (!parsed.model || parsed.model === "system") delete parsed.reasoning_effort;
-  // Default the effort on `pcc` when the client sent none. Explicit client
-  // values always win; other models are never touched. A null or empty
-  // string is the Python SDK's "unset", so it takes the default too, matching
-  // the max_tokens null handling in prepareUpstream. Any other value,
-  // valid or not, passes through untouched.
-  else if (parsed.model === "pcc" && REASONING_EFFORT_DEFAULT &&
-    (parsed.reasoning_effort === undefined || parsed.reasoning_effort === null ||
-     parsed.reasoning_effort === "")) {
-    parsed.reasoning_effort = REASONING_EFFORT_DEFAULT;
+  // A null or empty string on `pcc` is the Python SDK's "unset" (matching
+  // max_tokens null handling in prepareUpstream): strip it when no default is
+  // configured, or replace it with REASONING_EFFORT_DEFAULT when one is.
+  // Explicit client values always win; other models are never touched.
+  else if (parsed.model === "pcc") {
+    if (parsed.reasoning_effort === null || parsed.reasoning_effort === "") {
+      delete parsed.reasoning_effort;
+    }
+    if (REASONING_EFFORT_DEFAULT && parsed.reasoning_effort === undefined) {
+      parsed.reasoning_effort = REASONING_EFFORT_DEFAULT;
+    }
   }
 
   // fm serve ignores `none` and still writes a call, as text with template markers.
