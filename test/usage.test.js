@@ -8,8 +8,8 @@ const { startStack, request } = require("./helpers");
 // It is NOT gated behind --verbose (unlike `[assembled] req`), so it shows up in
 // the launcher's quiet mode — the user-facing counter this feature exists for.
 // These tests pin the shape: model, stream/sync kind, output token count, a
-// duration, and a numeric tok/s figure. They also confirm TTFT is reported for
-// streaming and omitted for non-streaming.
+// duration, a numeric tok/s figure, and the effort= field. They also confirm
+// TTFT is reported for streaming and omitted for non-streaming.
 
 test("tok/s: streaming completion logs [toks] stream with ttft", async () => {
   const stack = await startStack({
@@ -34,6 +34,7 @@ test("tok/s: streaming completion logs [toks] stream with ttft", async () => {
     assert.match(line, /out=\d+/);          // non-zero output tokens ("hello world")
     assert.match(line, /dur=\d+ms/);       // the whole request, never 0
     assert.match(line, /ttft=\d+ms/);       // streaming reports time-to-first-token
+    assert.match(line, /effort=\(none\)/);   // no reasoning_effort on this request
     // The stub sends the reply in one chunk. Time after the first token is then 0,
     // which logged dur=0.00s and 0.0 tok/s.
     assert.ok(!/dur=0ms/.test(line), line);
@@ -56,8 +57,27 @@ test("tok/s: non-streaming completion logs [toks] sync without ttft", async () =
     assert.match(line, /out=1\b/);
     assert.match(line, /dur=\d+ms/);
     assert.match(line, /=>\s+[0-9.]+ tok\/s/);
+    assert.match(line, /effort=\(none\)/);   // no reasoning_effort on this request
     // Non-streaming has no first-token timestamp, so ttft must NOT appear.
     assert.doesNotMatch(line, /ttft=/);
+  } finally { await stack.stop(); }
+});
+
+test("tok/s: a request carrying reasoning_effort logs effort=<value>", async () => {
+  const stack = await startStack(); // default handler: non-streaming, completion_tokens: 1
+  try {
+    const payload = JSON.stringify({
+      model: "pcc", reasoning_effort: "low",
+      messages: [{ role: "user", content: "hi" }],
+    });
+    const res = await request(stack.proxyPort,
+      { method: "POST", path: "/v1/chat/completions", headers: { "content-type": "application/json" } },
+      payload);
+    assert.strictEqual(res.status, 200, `body=${res.body} stderr=${stack.getStderr()}`);
+    const line = stack.getStderr().split("\n").find((l) => l.includes("[toks]"));
+    assert.ok(line, `no [toks] line in stderr:\n${stack.getStderr()}`);
+    assert.match(line, /model=pcc/);
+    assert.match(line, /effort=low\b/);
   } finally { await stack.stop(); }
 });
 

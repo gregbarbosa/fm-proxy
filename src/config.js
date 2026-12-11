@@ -19,6 +19,8 @@ module.exports = {
   UPSTREAM_TIMEOUT_MS: Number(env.FM_UPSTREAM_TIMEOUT_MS ?? 180000),
   // Default reasoning effort for `pcc` requests that send none, so a client that
   // never sets one still gets the configured depth of hidden reasoning. Empty
-  // leaves the request untouched; an explicit client value always wins.
-  REASONING_EFFORT_DEFAULT: env.FM_REASONING_EFFORT_DEFAULT || "",
+  // leaves the request untouched; an explicit client value always wins. The
+  // value is trimmed, so surrounding whitespace is dropped and a
+  // whitespace-only value counts as unset.
+  REASONING_EFFORT_DEFAULT: (env.FM_REASONING_EFFORT_DEFAULT || "").trim(),
 };

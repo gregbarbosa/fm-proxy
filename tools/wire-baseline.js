@@ -126,6 +126,8 @@ const CASES = [
   ["unknown model", { model: "not-a-model", messages: M, max_tokens: 10, stream: false }],
   ["pcc reasoning_effort forwarded", { model: "pcc", messages: M, max_tokens: 10, stream: false, reasoning_effort: "low" }],
   ["pcc without reasoning_effort uses the default", { model: "pcc", messages: M, max_tokens: 10, stream: false }],
+  ["pcc null reasoning_effort uses the default", { model: "pcc", messages: M, max_tokens: 10, stream: false, reasoning_effort: null }],
+  ["pcc empty reasoning_effort uses the default", { model: "pcc", messages: M, max_tokens: 10, stream: false, reasoning_effort: "" }],
 ];
 
 (async () => {

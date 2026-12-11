@@ -271,6 +271,44 @@ test("reasoning effort default: an explicit client value wins on pcc", async (t)
   assert.strictEqual(stack.getLastBody().reasoning_effort, "low");
 });
 
+test("reasoning effort default: a null reasoning_effort on pcc takes the default", async (t) => {
+  const stack = await startStack({ env: EFFORT_ENV });
+  t.after(() => stack.stop());
+  await postChat(stack, chatBody({ model: "pcc", reasoning_effort: null }));
+  assert.strictEqual(stack.getLastBody().reasoning_effort, "high");
+});
+
+test("reasoning effort default: an empty-string reasoning_effort on pcc takes the default", async (t) => {
+  const stack = await startStack({ env: EFFORT_ENV });
+  t.after(() => stack.stop());
+  await postChat(stack, chatBody({ model: "pcc", reasoning_effort: "" }));
+  assert.strictEqual(stack.getLastBody().reasoning_effort, "high");
+});
+
+test("reasoning effort default: the configured value is trimmed, and whitespace-only means unset", async (t) => {
+  const trimmed = await startStack({ env: { FM_REASONING_EFFORT_DEFAULT: "  high  " } });
+  t.after(() => trimmed.stop());
+  await postChat(trimmed, chatBody({ model: "pcc" }));
+  assert.strictEqual(trimmed.getLastBody().reasoning_effort, "high");
+
+  const blank = await startStack({ env: { FM_REASONING_EFFORT_DEFAULT: "   " } });
+  t.after(() => blank.stop());
+  const body = { model: "pcc", messages: [{ role: "user", content: "hi" }], stream: false };
+  await postChat(blank, JSON.stringify(body));
+  assert.deepStrictEqual(blank.getLastBody(), body);
+});
+
+test("reasoning effort default: the startup banner shows the configured default", async (t) => {
+  const stack = await startStack({ env: EFFORT_ENV });
+  t.after(() => stack.stop());
+  // startStack resolves on the first stdout chunk ("listening"); the effort
+  // line is logged in the same callback but may land in a later chunk.
+  for (let i = 0; i < 50 && !stack.getStdout().includes("pcc reasoning effort default: high"); i++) {
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  assert.match(stack.getStdout(), /pcc reasoning effort default: high/);
+});
+
 test("reasoning effort default: never injected into a system request, which drops the field", async (t) => {
   const stack = await startStack({ env: EFFORT_ENV });
   t.after(() => stack.stop());
